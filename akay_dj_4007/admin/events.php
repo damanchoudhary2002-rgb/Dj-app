@@ -1,0 +1,13 @@
+<?php require_once 'auth.php';
+$edit=null;
+if(isset($_GET['delete'])){$pdo->prepare('DELETE FROM events WHERE id=?')->execute([(int)$_GET['delete']]);flash('msg','Event deleted');header('Location: events.php');exit;}
+if(isset($_GET['edit'])){$s=$pdo->prepare('SELECT * FROM events WHERE id=?');$s->execute([(int)$_GET['edit']]);$edit=$s->fetch(PDO::FETCH_ASSOC);} 
+if($_SERVER['REQUEST_METHOD']==='POST'){
+    $data=[clean($_POST['title']),clean($_POST['location']),clean($_POST['event_date']),clean($_POST['description']),clean($_POST['status'])];
+    if(!empty($_POST['id'])){$data[]=(int)$_POST['id'];$pdo->prepare('UPDATE events SET title=?,location=?,event_date=?,description=?,status=? WHERE id=?')->execute($data);flash('msg','Event updated');}
+    else{$pdo->prepare('INSERT INTO events(title,location,event_date,description,status) VALUES(?,?,?,?,?)')->execute($data);flash('msg','Event added');}
+    header('Location: events.php');exit;
+}
+$rows=$pdo->query('SELECT * FROM events ORDER BY event_date DESC')->fetchAll(PDO::FETCH_ASSOC);
+?>
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Events</title><link rel="stylesheet" href="../assets/css/admin.css"></head><body><div class="layout"><?php include 'sidebar.php'; ?><main class="main"><h1>Manage Events</h1><?php if($m=flash('msg')): ?><div class="notice"><?=$m?></div><?php endif; ?><form class="card" method="POST"><input type="hidden" name="id" value="<?=$edit['id']??''?>"><input class="input" name="title" placeholder="Event Title" value="<?=clean($edit['title']??'')?>" required><input class="input" name="location" placeholder="Location" value="<?=clean($edit['location']??'')?>" required><input class="input" type="date" name="event_date" value="<?=clean($edit['event_date']??'')?>" required><textarea name="description" placeholder="Description"><?=clean($edit['description']??'')?></textarea><select name="status"><option value="active">active</option><option value="inactive" <?=($edit['status']??'')=='inactive'?'selected':''?>>inactive</option></select><button class="btn primary">Save Event</button></form><h2>All Events</h2><table><tr><th>Title</th><th>Location</th><th>Date</th><th>Status</th><th>Action</th></tr><?php foreach($rows as $r): ?><tr><td><?=clean($r['title'])?></td><td><?=clean($r['location'])?></td><td><?=clean($r['event_date'])?></td><td><?=clean($r['status'])?></td><td><a class="btn primary" href="?edit=<?=$r['id']?>">Edit</a> <a class="btn danger" onclick="return confirm('Delete?')" href="?delete=<?=$r['id']?>">Delete</a></td></tr><?php endforeach; ?></table></main></div></body></html>
